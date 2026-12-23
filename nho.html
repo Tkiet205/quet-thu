@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Thử nhớ máy</title>
+<style>
+  body { font-family: Arial, sans-serif; text-align: center; margin: 0; padding: 32px 16px; background: #fff; color: #222; }
+  h1 { font-size: 24px; margin: 8px 0 12px; }
+  p { font-size: 17px; line-height: 1.5; margin: 8px 0; }
+  a { display: block; margin: 24px auto; max-width: 340px; padding: 18px; border-radius: 12px; background: #1E7B34; color: #fff; font-size: 22px; font-weight: bold; text-decoration: none; }
+  .nho { color: #666; font-size: 15px; }
+</style>
+</head>
+<body>
+<h1>THỬ NHỚ MÁY</h1>
+<p id="ct"></p>
+<a id="tiep" href="#">BẤM ĐỂ XEM KẾT QUẢ</a>
+<p class="nho">Trang quét thử, không tính điểm danh.</p>
+<script>
+  var API = 'https://script.google.com/macros/s/AKfycbzM5m4WU7kwaEuKBb_9kxFoxzVlVqpJmjCK6mRhEwC0IrBBdU_CDzCd-BKAz9QWK5rTwg/exec';
+  var u = navigator.userAgent, app = /Zalo/i.test(u) ? 'Zalo' : /CriOS/.test(u) ? 'Chrome iPhone' : /Chrome/.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : 'Khac';
+  var ma = '', lan = 0, tu = '';
+  function ck() { var m = document.cookie.match(/(?:^|; )nho_ma=(\d+)/); return m ? m[1] : ''; }
+  try { ma = localStorage.getItem('nho_ma') || ''; if (ma) tu = 'L'; } catch (e) {}
+  if (ck()) { tu += 'C'; ma = ma || ck(); }
+  var cu = ma ? 1 : 0;
+  if (!ma) ma = String(Math.floor(10000000 + Math.random() * 89999999));
+  try { localStorage.setItem('nho_ma', ma); lan = Number(localStorage.getItem('nho_lan') || 0) + 1; localStorage.setItem('nho_lan', lan); } catch (e) { tu += 'X'; }
+  document.cookie = 'nho_ma=' + ma + '; max-age=34560000; path=' + location.pathname + '; SameSite=Lax; Secure';
+  document.getElementById('ct').textContent = app + ' · Mã máy ' + ma + ' · Lần mở thứ ' + lan;
+  document.getElementById('tiep').href = API + '?nho=' + cu + '&ma=' + ma + '&lan=' + lan;
+  new Image().src = API + '?api=ghi&ma=' + ma + '&lan=' + lan + '&app=' + encodeURIComponent('MOI ' + (cu ? 'NHO' : 'MAYMOI') + ' ' + app) + '&ua=' + encodeURIComponent('luu=' + (tu || '-')) + '&_=' + Date.now();
+</script>
+</body>
+</html>
