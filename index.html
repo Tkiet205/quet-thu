@@ -6,16 +6,19 @@
 <meta name="robots" content="noindex">
 <title>Quét thử</title>
 <style>
-  body { font-family: Arial, sans-serif; text-align: center; margin: 0; padding: 40px 16px; background: #fff; color: #222; }
-  h1 { font-size: 30px; margin: 8px 0 16px; }
-  p { font-size: 18px; line-height: 1.6; margin: 8px 0; }
+  body { font-family: Arial, sans-serif; text-align: center; margin: 0; padding: 28px 16px; background: #fff; color: #222; }
+  h1 { font-size: 28px; margin: 8px 0 12px; }
+  p { font-size: 17px; line-height: 1.5; margin: 8px 0; }
+  table { margin: 16px auto; border-collapse: collapse; font-size: 17px; }
+  td { border: 1px solid #ccc; padding: 8px 12px; text-align: left; }
   .nho { color: #666; font-size: 15px; }
 </style>
 </head>
 <body>
 <h1 id="kq">Đang kiểm tra...</h1>
 <p id="ct"></p>
-<p id="mc">Đang gọi về máy chủ...</p>
+<table id="bang"></table>
+<p id="xong"><b>Đang thử, chờ khoảng 20 giây, đừng thoát ra...</b></p>
 <p class="nho">Trang quét thử, không tính điểm danh.</p>
 <script>
   var API = 'https://script.google.com/macros/s/AKfycbzM5m4WU7kwaEuKBb_9kxFoxzVlVqpJmjCK6mRhEwC0IrBBdU_CDzCd-BKAz9QWK5rTwg/exec';
@@ -25,9 +28,8 @@
     : /HeyTap|OppoBrowser/i.test(u) ? 'OPPO Browser' : /FxiOS|Firefox/.test(u) ? 'Firefox' : /CriOS/.test(u) ? 'Chrome iPhone'
     : /; wv\)/.test(u) ? 'Trinh duyet trong app' : /Chrome/.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : 'Khac';
   var $ = function (id) { return document.getElementById(id); };
-  var K = 'quetthu_ma';
+  var K = 'quetthu_ma', mang = (location.search.match(/[?&]m=(\w+)/) || [])[1] || '';
 
-  // Lưu mã máy ở 2 nơi: mất một nơi thì lấy lại từ nơi kia
   function docCookie() { var m = document.cookie.match(/(?:^|; )quetthu_ma=(\d+)/); return m ? m[1] : ''; }
   var luu = '', ck = docCookie(), lan = 0;
   try { luu = localStorage.getItem(K) || ''; } catch (e) {}
@@ -35,17 +37,44 @@
   if (!ma) ma = String(Math.random()).slice(2, 10);
   try { localStorage.setItem(K, ma); lan = Number(localStorage.getItem(K + '_lan') || 0) + 1; localStorage.setItem(K + '_lan', lan); } catch (e) {}
   document.cookie = 'quetthu_ma=' + ma + '; max-age=34560000; path=' + location.pathname + '; SameSite=Lax; Secure';
-
   $('kq').textContent = cu ? 'ĐÃ NHẬN RA MÁY' : 'MÁY MỚI';
   $('kq').style.color = cu ? '#1E7B34' : '#C00000';
-  $('ct').textContent = 'Trình duyệt: ' + app + ' · Mã máy: ' + ma + ' · Lần mở thứ ' + lan;
+  $('ct').textContent = app + ' · Mã máy: ' + ma + ' · Lần mở thứ ' + lan + (mang ? ' · ' + mang : '');
 
-  var t0 = Date.now();
-  fetch(API + '?api=ghi&ma=' + ma + '&lan=' + lan + '&app=' + encodeURIComponent(app) + '&ua=' + encodeURIComponent(u.slice(0, 90)) + '&_=' + t0,
-    { credentials: 'omit', redirect: 'follow' })
-    .then(function (r) { return r.json(); })
-    .then(function (d) { $('mc').textContent = 'Kết nối máy chủ: OK lúc ' + d.gio + ' (' + ((Date.now() - t0) / 1000).toFixed(1) + ' giây)'; $('mc').style.color = '#1E7B34'; })
-    .catch(function (e) { $('mc').textContent = 'Không gọi được máy chủ: ' + e.message; $('mc').style.color = '#C00000'; });
+  var n = 0, ghi = [];
+  function cho(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function han(p) { return Promise.race([p, cho(8000).then(function () { throw new Error('qua 8 giay'); })]); }
+  function bangFetch() {
+    return han(fetch(API + '?api=thu&_=' + Date.now() + (n++), { credentials: 'omit' })
+      .then(function (r) { return r.json(); }).then(function (d) { if (!d.ok) throw new Error('sai'); }));
+  }
+  function bangScript() {
+    return han(new Promise(function (ok, loi) {
+      var cb = 'cb' + Date.now() + (n++), s = document.createElement('script');
+      window[cb] = function () { ok(); };
+      s.onerror = function () { loi(new Error('script loi')); };
+      s.src = API + '?api=thu&cb=' + cb;
+      document.head.appendChild(s);
+    }));
+  }
+  function thu(ten, ma2, ham) {
+    var tr = $('bang').insertRow(), t0 = Date.now();
+    tr.insertCell().textContent = ten; var o = tr.insertCell(); o.textContent = '...';
+    return ham().then(function () {
+      var s = ((Date.now() - t0) / 1000).toFixed(1); o.textContent = 'OK ' + s + ' giây'; o.style.color = '#1E7B34'; ghi.push(ma2 + '=OK' + s);
+    }, function (e) { var s = ((Date.now() - t0) / 1000).toFixed(1); o.textContent = 'LỖI'; o.style.color = '#C00000'; ghi.push(ma2 + '=LOI' + s); });
+  }
+  thu('Cách 1, lần 1', 'F1', bangFetch)
+    .then(function () { return cho(1500); }).then(function () { return thu('Cách 1, lần 2', 'F2', bangFetch); })
+    .then(function () { return thu('Cách 1, lần 3', 'F3', bangFetch); })
+    .then(function () { return thu('Cách 2, lần 1', 'S1', bangScript); })
+    .then(function () { return thu('Cách 2, lần 2', 'S2', bangScript); })
+    .then(function () { return thu('Cách 2, lần 3', 'S3', bangScript); })
+    .then(function () {
+      // Gửi kết quả về, không cần nhận trả lời
+      new Image().src = API + '?api=ghi&ma=' + ma + '&lan=' + lan + '&app=' + encodeURIComponent(app + ' ' + mang) + '&ua=' + encodeURIComponent(ghi.join(' ')) + '&_=' + Date.now();
+      $('xong').innerHTML = '<b style="color:#1E7B34">XONG, bạn chụp màn hình được rồi</b>';
+    });
 </script>
 </body>
 </html>
