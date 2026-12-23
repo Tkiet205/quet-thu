@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Điểm danh</title>
+<style>
+  body { font-family: Arial, sans-serif; text-align: center; margin: 0; padding: 40px 16px; background: #f4f6f3; color: #222; }
+  h1 { font-size: 24px; margin: 8px 0 12px; }
+  p { font-size: 17px; line-height: 1.5; margin: 8px 0; }
+  a { display: block; margin: 24px auto; max-width: 340px; padding: 18px; border-radius: 12px; background: #2e7d32; color: #fff; font-size: 22px; font-weight: bold; text-decoration: none; }
+</style>
+</head>
+<body>
+<h1 id="td">Điểm danh ca</h1>
+<p id="ct">Bấm nút bên dưới để điểm danh.</p>
+<a id="tiep" href="#">TIẾP TỤC</a>
+<script>
+  // Lưu mã máy ở trang này (ngoài khung của Google) rồi chuyển sang trang điểm danh.
+  var API = 'https://script.google.com/macros/s/AKfycbykl6NACXLtOJWlsWObw-gwBz-qUzomoMBSUQwcFDauP59jpBnRPH54lJ456u50BjDd/exec';
+  var q = new URLSearchParams(location.search), t = q.get('t') || '', thu = q.get('thu') || '';
+  var $ = function (id) { return document.getElementById(id); }, KIEU = /^M\d{12}$/;
+  function doc(k) { try { var v = localStorage.getItem(k); if (v) return v; } catch (e) {} var m = document.cookie.match(new RegExp('(?:^|; )' + k + '=(\\w+)')); return m ? m[1] : ''; }
+  function ghi(k, v) { try { localStorage.setItem(k, v); } catch (e) {} document.cookie = k + '=' + v + '; max-age=34560000; path=' + location.pathname + '; SameSite=Lax; Secure'; }
+  var ma = doc('dd_may'), bam = Number(doc('dd_bam')) || 0;
+  if (!KIEU.test(ma)) { ma = 'M' + String(Math.floor(1e11 + Math.random() * 8.9e11)); bam = 0; }
+  ghi('dd_may', ma);
+  if (!/^\d+\.[\w-]+$/.test(t)) {
+    $('td').textContent = 'Chưa có mã QR'; $('ct').textContent = 'Hãy quét mã đang hiện trên màn hình ở kho.'; $('tiep').style.display = 'none';
+  } else {
+    var link = API + '?t=' + encodeURIComponent(t) + (thu ? '&thu=' + encodeURIComponent(thu) : '') + '&may=' + ma;
+    $('tiep').href = link;
+    $('tiep').onclick = function () { ghi('dd_bam', String(Date.now())); };
+    if (/Zalo/i.test(navigator.userAgent)) {
+      $('td').textContent = 'Bạn đang mở bằng Zalo'; $('td').style.color = '#C00000';
+      $('ct').textContent = 'Zalo hay bị trắng trang. Hãy thoát ra và quét lại bằng ứng dụng Camera.';
+      $('tiep').textContent = 'VẪN THỬ MỞ';
+    } else if (Date.now() - bam < 2 * 86400000) { // mới bấm trong 2 ngày thì chuyển thẳng; lâu hơn thì bấm lại để Safari không xóa mã máy
+      $('ct').textContent = 'Đang mở trang điểm danh...';
+      location.replace(link);
+    }
+  }
+</script>
+</body>
+</html>
