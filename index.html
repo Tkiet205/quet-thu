@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Quét thử</title>
+<style>
+  body { font-family: Arial, sans-serif; text-align: center; margin: 0; padding: 40px 16px; background: #fff; color: #222; }
+  h1 { font-size: 30px; margin: 8px 0 16px; }
+  p { font-size: 18px; line-height: 1.6; margin: 8px 0; }
+  .nho { color: #666; font-size: 15px; }
+</style>
+</head>
+<body>
+<h1 id="kq">Đang kiểm tra...</h1>
+<p id="ct"></p>
+<p id="mc">Đang gọi về máy chủ...</p>
+<p class="nho">Trang quét thử, không tính điểm danh.</p>
+<script>
+  var API = 'https://script.google.com/macros/s/AKfycbzM5m4WU7kwaEuKBb_9kxFoxzVlVqpJmjCK6mRhEwC0IrBBdU_CDzCd-BKAz9QWK5rTwg/exec';
+  var u = navigator.userAgent;
+  var app = /Zalo/i.test(u) ? 'Zalo' : /coc_coc/i.test(u) ? 'Coc Coc' : /EdgA|EdgiOS|Edg\//.test(u) ? 'Edge'
+    : /SamsungBrowser/.test(u) ? 'Samsung Internet' : /MiuiBrowser/.test(u) ? 'Mi Browser' : /VivoBrowser/i.test(u) ? 'Vivo Browser'
+    : /HeyTap|OppoBrowser/i.test(u) ? 'OPPO Browser' : /FxiOS|Firefox/.test(u) ? 'Firefox' : /CriOS/.test(u) ? 'Chrome iPhone'
+    : /; wv\)/.test(u) ? 'Trinh duyet trong app' : /Chrome/.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : 'Khac';
+  var $ = function (id) { return document.getElementById(id); };
+  var K = 'quetthu_ma';
+
+  // Lưu mã máy ở 2 nơi: mất một nơi thì lấy lại từ nơi kia
+  function docCookie() { var m = document.cookie.match(/(?:^|; )quetthu_ma=(\d+)/); return m ? m[1] : ''; }
+  var luu = '', ck = docCookie(), lan = 0;
+  try { luu = localStorage.getItem(K) || ''; } catch (e) {}
+  var ma = luu || ck, cu = !!ma;
+  if (!ma) ma = String(Math.random()).slice(2, 10);
+  try { localStorage.setItem(K, ma); lan = Number(localStorage.getItem(K + '_lan') || 0) + 1; localStorage.setItem(K + '_lan', lan); } catch (e) {}
+  document.cookie = 'quetthu_ma=' + ma + '; max-age=34560000; path=' + location.pathname + '; SameSite=Lax; Secure';
+
+  $('kq').textContent = cu ? 'ĐÃ NHẬN RA MÁY' : 'MÁY MỚI';
+  $('kq').style.color = cu ? '#1E7B34' : '#C00000';
+  $('ct').textContent = 'Trình duyệt: ' + app + ' · Mã máy: ' + ma + ' · Lần mở thứ ' + lan;
+
+  var t0 = Date.now();
+  fetch(API + '?api=ghi&ma=' + ma + '&lan=' + lan + '&app=' + encodeURIComponent(app) + '&ua=' + encodeURIComponent(u.slice(0, 90)) + '&_=' + t0,
+    { credentials: 'omit', redirect: 'follow' })
+    .then(function (r) { return r.json(); })
+    .then(function (d) { $('mc').textContent = 'Kết nối máy chủ: OK lúc ' + d.gio + ' (' + ((Date.now() - t0) / 1000).toFixed(1) + ' giây)'; $('mc').style.color = '#1E7B34'; })
+    .catch(function (e) { $('mc').textContent = 'Không gọi được máy chủ: ' + e.message; $('mc').style.color = '#C00000'; });
+</script>
+</body>
+</html>
